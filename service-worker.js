@@ -1,5 +1,5 @@
 // Basic Service Worker for offline support and runtime caching
-const CACHE_NAME = 'lpg-stations-v21';
+const CACHE_NAME = 'lpg-stations-v22';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -24,10 +24,25 @@ const ASSETS_TO_CACHE = [
   './js/state-manager.js'
 ];
 
+// כל קובץ מובא מהשרת עצמו, עם כתובת ייחודית לגרסה ובלי מטמון הדפדפן.
+// עם cache.addAll רגיל, מי שנכנס בדקות שאחרי עדכון קיבל חלק מהקבצים מהמטמון הישן
+// (של הדפדפן או של ה-CDN) ונתקע עם תערובת של ישן וחדש עד הגרסה הבאה.
+function fetchFresh(asset) {
+  const key = new URL(asset, self.location.href);
+  const fresh = new URL(key.href);
+  fresh.searchParams.set('v', CACHE_NAME);
+  return fetch(fresh.href, { cache: 'no-store' }).then((response) => {
+    if (!response.ok) throw new Error(`Failed to fetch ${asset}: ${response.status}`);
+    return { key: key.href, response };
+  });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    // קודם מביאים הכול, ורק אם הכול הצליח שומרים: או גרסה שלמה או כלום
+    Promise.all(ASSETS_TO_CACHE.map(fetchFresh))
+      .then((items) => caches.open(CACHE_NAME)
+        .then((cache) => Promise.all(items.map((item) => cache.put(item.key, item.response)))))
       .then(() => self.skipWaiting())
   );
 });
