@@ -256,6 +256,14 @@ function parseStations(table) {
   }
   const idxCoords = findIdx(["coords", "Latitude"]);
 
+  // עמודות השעות (N עד R) מזוהות לפי כותרת מדויקת, כי "שעות" מופיע בכמה מהן
+  const findExact = (label) => cols.findIndex((l) => l.trim() === label);
+  const idxHoursSunThu = findExact("שעות א-ה");
+  const idxHoursFriday = findExact("שעות שישי וערב חג");
+  const idxHoursSaturday = findExact("שעות שבת וחג");
+  const idxHoursVerified = findExact("שעות אומתו");
+  const idxClosedReported = findExact("דווח סגור");
+
   // עמודות מצב גז (L ו-M)
   const idxGasStatus = 11; // עמודה L (אינדקס 11)
   const idxGasDate = 12; // עמודה M (אינדקס 12)
@@ -299,6 +307,31 @@ function parseStations(table) {
     const yearStr = String(year).slice(2);
     return `${monthStr}.${yearStr}`;
   }
+
+  // תאריך (עם או בלי שעה) מתא בגיליון, באלפיות שנייה. null כשהתא ריק או לא מובן.
+  function parseSheetDateMs(cell) {
+    if (!cell) return null;
+    for (const raw of [cell.v, cell.f]) {
+      if (typeof raw !== "string" || !raw) continue;
+      const g = raw.match(/Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/);
+      if (g) {
+        return new Date(+g[1], +g[2], +g[3], +(g[4] || 0), +(g[5] || 0), +(g[6] || 0)).getTime();
+      }
+      const m = raw.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (m) {
+        const year = +m[3] < 100 ? +m[3] + 2000 : +m[3];
+        return new Date(year, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+      }
+    }
+    return null;
+  }
+
+  const textCell = (cells, i) => {
+    if (i === -1 || i >= cells.length) return "";
+    const v = cells[i]?.v;
+    return typeof v === "string" ? v.trim() : "";
+  };
+  const dateCell = (cells, i) => (i === -1 || i >= cells.length ? null : parseSheetDateMs(cells[i]));
 
   // פונקציה לחישוב שעות מאז עדכון מצב הגז
   function parseGasUpdateDate(cell) {
@@ -395,9 +428,20 @@ function parseStations(table) {
       if (isNaN(lat) || isNaN(lng)) return null;
       const rowNumber = idx + 2; // שורה בפועל בגיליון (כולל כותרת)
       const rowCode = `${rowNumber}${rowNumber * rowNumber}`; // שרשור n ו-n^2
+      // דיווח חיובי (מחיר חדש, או "יש גז") שמגיע אחרי דיווח "סגורה" מבטל אותו
+      const gasRaw = idxGasStatus < cells.length ? cells[idxGasStatus]?.v : null;
+      const gasIsAvailableAt = gasRaw === "V" || gasRaw === "v" ? dateCell(cells, idxGasDate) : null;
+
       const station = {
         name, city, price, date, lat, lng, rowNumber, rowCode, estimatedPrice,
-        gasAvailable, gasUpdateHours
+        gasAvailable, gasUpdateHours,
+        hoursSunThu: textCell(cells, idxHoursSunThu),
+        hoursFriday: textCell(cells, idxHoursFriday),
+        hoursSaturday: textCell(cells, idxHoursSaturday),
+        hoursVerifiedAt: dateCell(cells, idxHoursVerified),
+        closedReportedAt: dateCell(cells, idxClosedReported),
+        priceUpdatedAt: dateCell(cells, idxDate),
+        gasIsAvailableAt
       };
       return validateStation(station) ? station : null;
     })

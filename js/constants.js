@@ -61,6 +61,8 @@ const CONFIG = {
     SHEET: "https://docs.google.com/spreadsheets/d/1FDx3CdFpCLxQAKFRqQ1DpiF8l6k46L6M6hWoahuGB30/gviz/tq?tqx=out:json",
     UPDATE_FORM_BASE: "https://docs.google.com/forms/d/e/1FAIpQLSdVxdEhqTyuI9wytoStlha4twnct3misgfuzZj04Fx6W9bvaQ/viewform?usp=pp_url&entry.1345625893=",
     GAS_STATUS_FORM_BASE: "https://docs.google.com/forms/d/e/1FAIpQLSfsaEPFIpBkwCpBtQIurIHkcnjYswLliICcbFiHgKmou7tunw/viewform?usp=pp_url&entry.1792335987=",
+    // טופס "תיקון שעות פתיחה". מזהה התחנה הוא השדה הראשון, כמו בשני הטפסים האחרים.
+    HOURS_FORM_BASE: "https://docs.google.com/forms/d/e/1FAIpQLSeSbxgEPq6gLHERFSQjgYdtG_5TlO93OjJIvAnB-VeLxo9weA/viewform?usp=pp_url&entry.110132543=",
     PLAY_STORE: "https://play.google.com/store/apps/details?id=io.github.guzsbhtk.twa"
   },
 
@@ -69,7 +71,10 @@ const CONFIG = {
     STATION_ID: "1345625893",  // שדה מזהה התחנה (rowCode) בטופס עדכון מחיר
     PRICE: "386668135",  // שדה המחיר בטופס עדכון מחיר
     GAS_STATION_ID: "1792335987",  // שדה מזהה התחנה בטופס מצב גז
-    GAS_STATUS: "259604209"  // שדה מצב הגז (V/X)
+    GAS_STATUS: "259604209",  // שדה מצב הגז (V/X)
+    HOURS_SUN_THU: "58365673",  // שעות א-ה בטופס תיקון שעות
+    HOURS_FRIDAY: "1583329589",  // שעות שישי וערב חג
+    HOURS_SATURDAY: "423500003"  // שעות שבת וחג
   },
 
   // Messages

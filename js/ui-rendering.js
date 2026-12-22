@@ -178,10 +178,17 @@ function updateMapMarkers(stationsToShow, userPos) {
         markerStatusText = 'אין גז בתחנה (עודכן ב-48 השעות האחרונות)';
       }
 
+      // תחנה סגורה (לפי השעות או לפי דיווח) מעומעמת במפה
+      const openStatus = OpeningHours.stationStatus(st);
+      if (openStatus.isClosed) {
+        markerStatusClass += ' station-marker-closed';
+        markerStatusText += `. ${openStatus.label}`;
+      }
+
       const marker = L.marker([st.lat, st.lng], {
         icon: L.divIcon({
           className: 'station-marker-wrapper',
-          html: `<div class="station-marker-dot ${markerStatusClass}" title="${markerStatusText}"></div>`,
+          html: `<div class="station-marker-dot ${markerStatusClass}" title="${escapeHTML(markerStatusText)}"></div>`,
           iconSize: [18, 18],
           iconAnchor: [9, 9]
         })
@@ -221,6 +228,7 @@ function updateMapMarkers(stationsToShow, userPos) {
       const popupContent = `
         <h3>${escapeHTML(st.name)}</h3>
         <p>${escapeHTML(st.city || '')}</p>
+        ${stationStatusHTML(st)}
         ${priceDisplay}
         ${dateDisplay}
         ${gasStatusDisplay}
@@ -330,16 +338,18 @@ function updateMapView(filteredStations, userPos, searchTerm, maxDist, preserveV
 function renderStations(stations, userPos) {
   const stationsContainer = appState.getElement('stationsContainer');
   stationsContainer.innerHTML = "";
-  const daySuffix = `${CONFIG.SECURITY.DAY_SUFFIX_PREFIX}${new Date().getDate() * CONFIG.SECURITY.DAY_SUFFIX_MULTIPLIER}`;
   stations.forEach((st) => {
     const div = document.createElement("div");
     div.className = "station";
 
-    const UPDATE_FORM_BASE = CONFIG.URLS.UPDATE_FORM_BASE;
-
     const title = document.createElement("h2");
     title.textContent = st.city ? `${st.name} ${st.city}` : st.name;
     div.appendChild(title);
+
+    // פתוח / סגור / דווח סגור. תחנה סגורה מוצגת מעומעמת, אבל לא מוסתרת.
+    const openStatus = buildStationStatus(st);
+    div.appendChild(openStatus.element);
+    if (openStatus.status.isClosed) div.classList.add("station-closed");
 
     const priceEl = document.createElement("p");
     priceEl.className = "price";
@@ -418,59 +428,13 @@ function renderStations(stations, userPos) {
     actions.appendChild(wazeLink);
     actions.appendChild(mapsLink);
 
-    if (st.distance !== undefined && st.distance <= CONFIG.UPDATE_DISTANCE_THRESHOLD) {
-      const isCurrentMonth = st.date && isUpdatedThisMonth(st.date);
-      const hasEstimatedPrice = st.estimatedPrice && typeof st.estimatedPrice === 'number';
-      const shouldShowEstimated = !isCurrentMonth && hasEstimatedPrice;
+    div.appendChild(actions);
 
-      // כפתור "עדכן מחיר" רגיל
-      const updateLink = document.createElement("a");
-      updateLink.className = "update";
-      updateLink.href = UPDATE_FORM_BASE + st.rowCode + daySuffix;
-      updateLink.target = "_blank";
-      updateLink.rel = "noopener noreferrer";
-      updateLink.textContent = "עדכן מחיר";
-      actions.appendChild(updateLink);
-
-      // כפתור "אשר מחיר" אם יש מחיר משוער
-      if (shouldShowEstimated && CONFIG.FORM_ENTRIES && CONFIG.FORM_ENTRIES.PRICE) {
-        const confirmLink = document.createElement("a");
-        confirmLink.className = "confirm-price";
-        // מוסיף את המחיר המשוער כפרמטר נוסף ב-URL
-        confirmLink.href = UPDATE_FORM_BASE + st.rowCode + daySuffix + `&entry.${CONFIG.FORM_ENTRIES.PRICE}=${st.estimatedPrice}`;
-        confirmLink.target = "_blank";
-        confirmLink.rel = "noopener noreferrer";
-        confirmLink.textContent = "אשר מחיר";
-        confirmLink.title = `אשר מחיר משוער: ₪${st.estimatedPrice}`;
-        actions.appendChild(confirmLink);
-      }
-
-      // כפתורי עדכון מצב גז
-      const GAS_FORM_BASE = CONFIG.URLS.GAS_STATUS_FORM_BASE;
-      const GAS_STATUS_ENTRY = CONFIG.FORM_ENTRIES.GAS_STATUS;
-
-      // כפתור "יש גז"
-      const hasGasLink = document.createElement("a");
-      hasGasLink.className = "gas-update gas-yes";
-      hasGasLink.href = GAS_FORM_BASE + st.rowCode + daySuffix + `&entry.${GAS_STATUS_ENTRY}=V`;
-      hasGasLink.target = "_blank";
-      hasGasLink.rel = "noopener noreferrer";
-      hasGasLink.textContent = "✓ יש גז";
-      hasGasLink.title = "עדכן שיש גז בתחנה";
-      actions.appendChild(hasGasLink);
-
-      // כפתור "אין גז"
-      const noGasLink = document.createElement("a");
-      noGasLink.className = "gas-update gas-no";
-      noGasLink.href = GAS_FORM_BASE + st.rowCode + daySuffix + `&entry.${GAS_STATUS_ENTRY}=X`;
-      noGasLink.target = "_blank";
-      noGasLink.rel = "noopener noreferrer";
-      noGasLink.textContent = "✗ אין גז";
-      noGasLink.title = "עדכן שאין גז בתחנה";
-      actions.appendChild(noGasLink);
+    // כפתור אחד למי שנמצא בתחנה: מחיר, גז ושעות בגיליון אחד
+    if (canReportOnStation(st)) {
+      div.appendChild(buildReportButton(st));
     }
 
-    div.appendChild(actions);
     stationsContainer.appendChild(div);
   });
 }
@@ -528,6 +492,12 @@ function applyFilters(options) {
     list = list.filter((st) => st.gasAvailable === true && st.gasUpdateHours !== null);
   }
 
+  // "פתוחות עכשיו" מסתיר רק תחנות שידוע שהן סגורות. תחנה בלי שעות נשארת.
+  if (sortBy === "open-now") {
+    const now = new Date();
+    list = list.filter((st) => !OpeningHours.stationStatus(st, now).isClosed);
+  }
+
   if (term) {
     if (sortBy === "price") {
       list = list.slice().sort((a, b) => {
@@ -539,7 +509,7 @@ function applyFilters(options) {
         if (a.searchScore !== b.searchScore) return b.searchScore - a.searchScore;
         return a.distance - b.distance;
       });
-    } else if (sortBy === "gas-available") {
+    } else if (sortBy === "gas-available" || sortBy === "open-now") {
       list = list.slice().sort((a, b) => {
         if (a.searchScore !== b.searchScore) return b.searchScore - a.searchScore;
         if (userPosGlobal) return a.distance - b.distance;
@@ -551,7 +521,7 @@ function applyFilters(options) {
       list = list.slice().sort((a, b) => effectivePrice(a) - effectivePrice(b));
     } else if (sortBy === "distance" && userPosGlobal) {
       list = list.slice().sort((a, b) => a.distance - b.distance);
-    } else if (sortBy === "gas-available") {
+    } else if (sortBy === "gas-available" || sortBy === "open-now") {
       list = list.slice().sort((a, b) => {
         if (userPosGlobal) return a.distance - b.distance;
         return effectivePrice(a) - effectivePrice(b);

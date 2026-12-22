@@ -772,3 +772,465 @@ body.high-contrast #distanceRange[data-search-active="true"] {
     content: '...';
   }
 }
+
+/* ---------- שעות פתיחה: שורת הסטטוס בכרטיס ---------- */
+.station-status-wrap {
+  margin-bottom: 0.5rem;
+}
+
+.station-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0.3rem 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: right;
+  cursor: pointer;
+  color: #555;
+}
+
+p.station-status {
+  cursor: default;
+}
+
+.station-status .status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.station-status .status-note {
+  color: #666;
+  font-weight: 400;
+}
+
+.station-status .status-chevron {
+  color: #888;
+  font-size: 0.8rem;
+}
+
+.station-status[aria-expanded="true"] .status-chevron {
+  transform: rotate(180deg);
+}
+
+.station-status.status-open { color: #2e7d32; }
+.station-status.status-soon { color: #b26a00; }
+.station-status.status-closed { color: #c62828; }
+.station-status.status-reported { color: #bf360c; }
+.station-status.status-unknown { color: #666; font-weight: 400; }
+
+.station-status:focus-visible,
+.report-sheet button:focus-visible,
+.report-sheet a:focus-visible,
+.report-open-btn:focus-visible {
+  outline: 2px solid #6a1b9a;
+  outline-offset: 2px;
+}
+
+.station-hours {
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  background: #f6f6f6;
+  border-radius: 8px;
+  max-width: 420px;
+}
+
+.hours-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.hours-table th {
+  text-align: right;
+  font-weight: 400;
+  color: #555;
+  padding: 0.15rem 0 0.15rem 1rem;
+  white-space: nowrap;
+}
+
+.hours-table td {
+  padding: 0.15rem 0;
+  direction: ltr;
+  text-align: right;
+  unicode-bidi: plaintext;
+}
+
+.hours-table tr.today th,
+.hours-table tr.today td {
+  font-weight: 700;
+  color: #111;
+}
+
+.hours-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+/* תחנה סגורה: מעומעמת, אבל שורת הסטטוס והכפתורים נשארים קריאים */
+.station.station-closed {
+  background: #f7f7f7;
+  box-shadow: none;
+  border: 1px solid #e3e3e3;
+}
+
+.station.station-closed h2,
+.station.station-closed .price,
+.station.station-closed .distance,
+.station.station-closed .gas-status {
+  opacity: 0.55;
+}
+
+.station-marker-dot.station-marker-closed {
+  opacity: 0.4;
+}
+
+.leaflet-popup-content p.station-status {
+  margin: 0.3rem 0;
+}
+
+/* ---------- "אני בתחנה": הכפתור והגיליון ---------- */
+.report-open-btn {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background: #6a1b9a;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.report-open-btn:hover {
+  background: #581585;
+}
+
+body.report-open {
+  overflow: hidden;
+}
+
+.report-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.report-sheet {
+  background: #fff;
+  color: #222;
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 1rem;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  direction: rtl;
+}
+
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.report-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.report-close {
+  border: none;
+  background: none;
+  font-size: 1.1rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #444;
+}
+
+.report-close:hover {
+  background: #eee;
+}
+
+.report-sub {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.report-section {
+  background: #f6f6f6;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.report-section.report-highlight {
+  background: #fff8e1;
+  border-color: #ffd54f;
+}
+
+.report-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.report-section h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.report-tag {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.report-text {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.report-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.report-row > * {
+  flex: 1;
+}
+
+.report-primary,
+.report-choice,
+.report-secondary {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.report-primary {
+  background: #6a1b9a;
+  color: #fff;
+  border: none;
+}
+
+.report-primary[aria-disabled="true"] {
+  background: #bbb;
+  color: #fff;
+  pointer-events: none;
+}
+
+.report-choice {
+  color: #fff;
+  border: none;
+}
+
+.report-choice.gas-yes { background: #2e7d32; }
+.report-choice.gas-no { background: #c62828; }
+
+.report-secondary {
+  background: #fff;
+  color: #6a1b9a;
+  border: 1px solid #6a1b9a;
+}
+
+.hours-view .report-secondary {
+  margin-top: 0.5rem;
+}
+
+.price-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  direction: ltr;
+}
+
+.price-stepper .step {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: none;
+  background: #e1d5ea;
+  color: #4a148c;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.price-stepper .price-shekel {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.price-stepper .price-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid #999;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-align: center;
+  background: #fff;
+  color: #222;
+}
+
+.hours-day {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0 0;
+}
+
+.hours-day legend {
+  font-weight: 700;
+  padding: 0 0 0 0.5rem;
+}
+
+.hours-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hours-mode {
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid #999;
+  background: #fff;
+  color: #333;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.hours-mode.selected {
+  background: #6a1b9a;
+  border-color: #6a1b9a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.hours-times {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.hours-times[hidden],
+.station-hours[hidden],
+.hours-view[hidden],
+.hours-editor[hidden] {
+  display: none;
+}
+
+.hours-times input {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #999;
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+  color: #222;
+}
+
+.hours-editor .report-row {
+  margin-top: 0.75rem;
+}
+
+.hours-editor > .report-tag {
+  margin-top: 0.4rem;
+}
+
+.report-error {
+  margin: 0.5rem 0 0;
+  color: #c62828;
+  font-size: 0.9rem;
+}
+
+.report-error:empty {
+  display: none;
+}
+
+/* בטלפון הגיליון עולה מלמטה */
+@media (max-width: 600px) {
+  .report-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .report-sheet {
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ניגודיות גבוהה */
+body.high-contrast .station-status,
+body.high-contrast .station-status .status-note {
+  color: #fff;
+}
+
+body.high-contrast .station-hours,
+body.high-contrast .report-sheet,
+body.high-contrast .report-section {
+  background: #000;
+  color: #fff;
+  border: 1px solid #fff;
+}
+
+body.high-contrast .hours-table th,
+body.high-contrast .hours-table tr.today th,
+body.high-contrast .hours-table tr.today td,
+body.high-contrast .hours-note,
+body.high-contrast .report-tag,
+body.high-contrast .report-sub,
+body.high-contrast .report-close {
+  color: #fff;
+}
+
+body.high-contrast .station.station-closed {
+  background: #000;
+}
+
+body.high-contrast .station.station-closed h2,
+body.high-contrast .station.station-closed .price,
+body.high-contrast .station.station-closed .distance,
+body.high-contrast .station.station-closed .gas-status {
+  opacity: 1;
+}

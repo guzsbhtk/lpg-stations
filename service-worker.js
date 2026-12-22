@@ -1,5 +1,5 @@
 // Basic Service Worker for offline support and runtime caching
-const CACHE_NAME = 'lpg-stations-v20';
+const CACHE_NAME = 'lpg-stations-v21';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const ASSETS_TO_CACHE = [
   './js/geolocation.js',
   './js/utils.js',
   './js/data-processing.js',
+  './js/opening-hours.js',
+  './js/station-report.js',
   './js/device-detection.js',
   './js/main.js',
   './js/pwa-install.js',
