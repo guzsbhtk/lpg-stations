@@ -232,7 +232,7 @@ const OpeningHours = (() => {
 
   function label(status) {
     switch (status.state) {
-      case 'unknown': return 'שעות לא ידועות';
+      case 'unknown': return 'שעות פתיחה לא ידועות';
       case 'open': return status.closesAt ? `פתוח · עד ${clockOf(status.closesAt)}` : 'פתוח 24 שעות';
       case 'closingSoon': return `נסגר בקרוב · ב-${clockOf(status.closesAt)}`;
       case 'closed': return status.opensAt ? `סגור · נפתח ${when(status.opensAt, status.now)}` : 'סגור עכשיו';
