@@ -110,13 +110,15 @@ function requestGeolocation(stations) {
             appState.setStations(currentStations);
           }
 
+          // אם כבר היה מיקום קודם - זה רענון תקופתי, ואסור לו להזיז את המפה
+          const isLocationRefresh = !!appState.getUserPosition();
           appState.setUserPosition(userPos);
 
           const statusEl = appState.getElement('status');
           if (statusEl) statusEl.textContent = "";
 
           // (תיקון) רק קורא לסינון. הסינון ירוץ מהר כי המפה מוסתרת
-          applyFilters();
+          applyFilters({ preserveMapView: isLocationRefresh });
         },
         (err) => {
           console.warn(`❌ Geolocation attempt ${attemptCount} failed:`, {
@@ -133,7 +135,8 @@ function requestGeolocation(stations) {
           if (err.code === 1) { // PERMISSION_DENIED
             console.log('🚫 User denied permission. Stopping geolocation attempts.');
             appState.showError(`${geoErrorText(err.code)} – מציג רשימה מלאה`);
-            applyFilters(); // הפעל סינון ללא מיקום
+            // הפעל סינון ללא מיקום (אם יש מיקום קודם - בלי להזיז את המפה)
+            applyFilters({ preserveMapView: !!appState.getUserPosition() });
             return; // עצור ריצה
           }
 
@@ -144,8 +147,8 @@ function requestGeolocation(stations) {
             console.log('🚫 All geolocation attempts failed');
             appState.showError(`${geoErrorText(err.code)} – מציג רשימה מלאה`);
 
-            // (תיקון) גם אם נכשל, רק קורא לסינון
-            applyFilters();
+            // (תיקון) גם אם נכשל, רק קורא לסינון (אם יש מיקום קודם - בלי להזיז את המפה)
+            applyFilters({ preserveMapView: !!appState.getUserPosition() });
           }
         },
         currentOptions

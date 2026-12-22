@@ -18,6 +18,14 @@ function isUpdatedThisMonth(dateStr) {
   return month === currentMonth && year === currentYear;
 }
 
+// המחיר שמוצג למשתמש בפועל: אם המחיר לא עודכן החודש ויש מחיר משוער - המשוער, אחרת המחיר הרגיל.
+// המיון לפי מחיר חייב להשתמש באותו מחיר שמוצג, אחרת תחנה עם מחיר ישן וזול "קופצת" לראש הרשימה.
+function effectivePrice(st) {
+  const isCurrentMonth = st.date && isUpdatedThisMonth(st.date);
+  const hasEstimatedPrice = st.estimatedPrice && typeof st.estimatedPrice === 'number';
+  return (!isCurrentMonth && hasEstimatedPrice) ? st.estimatedPrice : parseFloat(st.price);
+}
+
 // פתיחת שכבת-על של המפה
 function openMap() {
   const overlay = appState.getElement('mapOverlay');
@@ -229,10 +237,26 @@ function updateMapMarkers(stationsToShow, userPos) {
 }
 
 // (חדש) עדכון תצוגת המפה (זום ומרכז) בהתאם לפילטרים
-function updateMapView(filteredStations, userPos, searchTerm, maxDist) {
+function updateMapView(filteredStations, userPos, searchTerm, maxDist, preserveView) {
   const map = appState.getMap();
   const markersLayer = appState.getMapMarkersLayer();
   if (!map) return;
+
+  // רענון מיקום תקופתי: מזיזים רק את סמן המשתמש ואת עיגול הרדיוס.
+  // לא נוגעים במרכז ובזום, כדי שהמפה לא תקפוץ למשתמש שגרר אותה או בחר תחנה.
+  if (preserveView) {
+    if (userPos) {
+      const currentUserMarker = appState.getUserMarker();
+      if (currentUserMarker && map.hasLayer(currentUserMarker)) {
+        currentUserMarker.setLatLng([userPos.lat, userPos.lng]);
+      }
+      const currentCircle = appState.getRadiusCircle();
+      if (currentCircle) {
+        currentCircle.setLatLng([userPos.lat, userPos.lng]);
+      }
+    }
+    return;
+  }
 
   const oldCircle = appState.getRadiusCircle();
   if (oldCircle) {
@@ -451,7 +475,10 @@ function renderStations(stations, userPos) {
   });
 }
 
-function applyFilters() {
+// options.preserveMapView - נשלח רק מרענון המיקום התקופתי, כדי לא להזיז את המפה.
+// (הפונקציה משמשת גם כמאזין לאירועים, ואז options הוא Event - בלי השדה הזה.)
+function applyFilters(options) {
+  const preserveMapView = !!(options && options.preserveMapView === true);
   const searchInput = appState.getElement('searchInput');
   const distanceRange = appState.getElement('distanceRange');
   const distanceValue = appState.getElement('distanceValue');
@@ -505,7 +532,7 @@ function applyFilters() {
     if (sortBy === "price") {
       list = list.slice().sort((a, b) => {
         if (a.searchScore !== b.searchScore) return b.searchScore - a.searchScore;
-        return parseFloat(a.price) - parseFloat(b.price);
+        return effectivePrice(a) - effectivePrice(b);
       });
     } else if (sortBy === "distance" && userPosGlobal) {
       list = list.slice().sort((a, b) => {
@@ -516,18 +543,18 @@ function applyFilters() {
       list = list.slice().sort((a, b) => {
         if (a.searchScore !== b.searchScore) return b.searchScore - a.searchScore;
         if (userPosGlobal) return a.distance - b.distance;
-        return parseFloat(a.price) - parseFloat(b.price);
+        return effectivePrice(a) - effectivePrice(b);
       });
     }
   } else {
     if (sortBy === "price") {
-      list = list.slice().sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+      list = list.slice().sort((a, b) => effectivePrice(a) - effectivePrice(b));
     } else if (sortBy === "distance" && userPosGlobal) {
       list = list.slice().sort((a, b) => a.distance - b.distance);
     } else if (sortBy === "gas-available") {
       list = list.slice().sort((a, b) => {
         if (userPosGlobal) return a.distance - b.distance;
-        return parseFloat(a.price) - parseFloat(b.price);
+        return effectivePrice(a) - effectivePrice(b);
       });
     }
   }
@@ -543,8 +570,15 @@ function applyFilters() {
   const map = appState.getMap();
   const overlay = appState.getElement('mapOverlay');
   if (map && overlay && overlay.style.display === 'block') {
-    updateMapMarkers(list, userPosGlobal);
-    updateMapView(list, userPosGlobal, term, maxDist);
+    // ברענון מיקום, אם פתוחה בועה של תחנה - לא בונים מחדש את הסמנים (זה היה סוגר אותה).
+    // הסמנים יתעדכנו ברענון הבא אחרי שהבועה תיסגר, או בכל שינוי סינון.
+    const markersLayer = appState.getMapMarkersLayer();
+    const stationPopupOpen = preserveMapView && markersLayer &&
+      markersLayer.getLayers().some((m) => m.isPopupOpen && m.isPopupOpen());
+    if (!stationPopupOpen) {
+      updateMapMarkers(list, userPosGlobal);
+    }
+    updateMapView(list, userPosGlobal, term, maxDist, preserveMapView);
     console.log(`🗺️ מוצגות ${list.length} תחנות במפה`);
   }
 }
