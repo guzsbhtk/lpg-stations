@@ -207,6 +207,22 @@ function buildGasSection(st) {
   return section;
 }
 
+// "התחנה סגורה עכשיו", ועל תחנה שכבר דווחה סגורה: "התחנה פתוחה עכשיו".
+// אותו טופס כמו תיקון השעות, עם סוג הדיווח ממולא מראש.
+function buildClosedSection(st) {
+  const status = OpeningHours.stationStatus(st);
+  const reportedClosed = status.state === 'reportedClosed';
+  const section = reportSection('התחנה', reportedClosed ? status.label : '', false);
+  const type = reportedClosed ? 'פתוחה עכשיו' : 'סגורה עכשיו';
+  const link = formLink(reportedClosed ? 'report-secondary' : 'report-secondary report-closed', `התחנה ${type}`);
+  link.href = `${CONFIG.URLS.HOURS_FORM_BASE}${stationRowCodeToday(st)}&entry.${CONFIG.FORM_ENTRIES.REPORT_TYPE}=${encodeURIComponent(type)}`;
+  section.appendChild(link);
+  section.appendChild(reportEl('p', 'report-tag report-note', reportedClosed
+    ? 'אחרי השליחה ההודעה "דווח סגור" יורדת מהתחנה.'
+    : 'כולם יראו "דווח סגור" על התחנה עד הפתיחה הבאה, לכל היותר יממה.'));
+  return section;
+}
+
 // טיוטה של שורה אחת בעורך השעות, מתוך מה שכתוב היום בגיליון
 function hoursDraft(raw) {
   const parsed = OpeningHours.parseDay(raw);
@@ -371,6 +387,7 @@ function openReportSheet(st, opener) {
   if (hoursFirst) sheet.appendChild(buildHoursSection(st));
   sheet.appendChild(buildPriceSection(st));
   sheet.appendChild(buildGasSection(st));
+  sheet.appendChild(buildClosedSection(st));
   if (!hoursFirst) sheet.appendChild(buildHoursSection(st));
 
   overlay.appendChild(sheet);

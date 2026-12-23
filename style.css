@@ -1069,6 +1069,15 @@ body.report-open {
   margin-top: 0.5rem;
 }
 
+.report-secondary.report-closed {
+  color: #c62828;
+  border-color: #c62828;
+}
+
+.report-note {
+  margin-top: 0.4rem;
+}
+
 .price-stepper {
   display: flex;
   align-items: center;
